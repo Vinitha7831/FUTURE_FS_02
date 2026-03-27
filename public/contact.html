@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Submit Your Inquiry</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function(){
+            // Your Email.js Public Key
+            emailjs.init({
+                publicKey: "l8AU3KnQHKPwjS8pc",
+            });
+        })();
+    </script>
+    <style>
+        .contact-form-container {
+            max-width: 600px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .contact-form-container h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .loading {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+    </style>
+</head>
+<body>
+    <div class="contact-form-container">
+        <h2>Get in Touch</h2>
+        <p style="text-align: center; color: #666; margin-bottom: 20px;">Fill out the form and we'll get back to you soon!</p>
+        
+        <form id="contactForm">
+            <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" id="name" placeholder="Enter your full name" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Email Address *</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="phone" placeholder="Enter your phone number (optional)">
+            </div>
+            
+            <div class="form-group">
+                <label>How did you hear about us?</label>
+                <select id="source">
+                    <option value="website">Website</option>
+                    <option value="Google">Google Search</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Referral">Friend/Colleague Referral</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn">Submit Inquiry</button>
+            <div id="formMessage" class="message"></div>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('contactForm');
+        const messageDiv = document.getElementById('formMessage');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Your Email.js Configuration
+        const SERVICE_ID = 'service_y3134qw';
+        const TEMPLATE_ID = 'template_4fxrjwo';
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Get form values
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const source = document.getElementById('source').value;
+            
+            // Validate
+            if (!name || !email) {
+                showMessage('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            showMessage('Submitting your inquiry...', 'loading');
+            
+            const formData = {
+                name: name,
+                email: email,
+                phone: phone || 'Not provided',
+                source: source,
+                date: new Date().toLocaleString(),
+                dashboard_url: window.location.origin + '/login.html'
+            };
+
+            try {
+                // Step 1: Save lead to database
+                const response = await fetch('http://localhost:5000/api/leads', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        phone: phone,
+                        source: source
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Step 2: Send email notification using Email.js
+                    emailjs.send(SERVICE_ID, TEMPLATE_ID, formData)
+                        .then(function(response) {
+                            console.log('Email sent successfully!', response.status);
+                            showMessage('✅ Thank you! Your inquiry has been submitted successfully. We will contact you soon!', 'success');
+                            form.reset();
+                        })
+                        .catch(function(error) {
+                            console.error('Email failed:', error);
+                            showMessage('✅ Thank you! Your inquiry was submitted. (Email notification not sent)', 'success');
+                            form.reset();
+                        });
+                } else {
+                    showMessage('❌ Error: ' + (data.error || 'Please try again'), 'error');
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+                showMessage('❌ Connection error. Please make sure the server is running and try again.', 'error');
+            } finally {
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Inquiry';
+            }
+        });
+    </script>
+</body>
+</html>
